@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inicio - Centro de cómputo</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="menu"></div>
+<main>
+  <section>
+    <h2>Resumen</h2>
+    <div class="tarjetas" id="tarjetas"></div>
+    <h3 style="font-size:15px;margin-bottom:4px">Equipos que más fallan</h3>
+    <ol id="masFallan"></ol>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+cargarMenu('index.html');
+
+async function cargarResumen() {
+  const data = await (await fetch(API + '/resumen')).json();
+  const conteo = { 'pendiente': 0, 'en reparacion': 0, 'resuelto': 0 };
+  data.porEstado.forEach(x => { conteo[x._id] = x.total; });
+  document.getElementById('tarjetas').innerHTML = `
+    <div class="tarjeta"><b>${conteo['pendiente']}</b>Pendientes</div>
+    <div class="tarjeta"><b>${conteo['en reparacion']}</b>En reparación</div>
+    <div class="tarjeta"><b>${conteo['resuelto']}</b>Resueltos</div>`;
+  document.getElementById('masFallan').innerHTML = data.masFallan.length
+    ? data.masFallan.map(x => `<li>${esc(x.nombre)}: ${x.total} reporte(s)</li>`).join('')
+    : '<li>Sin datos todavía</li>';
+}
+cargarResumen();
+</script>
+</body>
+</html>

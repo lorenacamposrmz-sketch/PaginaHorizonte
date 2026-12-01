@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuarios - Centro de cómputo</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="menu"></div>
+<main>
+  <section>
+    <h2>Registrar un usuario</h2>
+    <div class="fila">
+      <div>
+        <label for="nombre">Nombre</label>
+        <input id="nombre" placeholder="Ejemplo: María Gómez">
+      </div>
+      <div>
+        <label for="correo">Correo</label>
+        <input id="correo" type="email" placeholder="maria@horizonte.edu">
+      </div>
+      <div>
+        <label for="rol">Rol</label>
+        <select id="rol">
+          <option value="maestro">Maestro</option>
+          <option value="alumno">Alumno</option>
+          <option value="tecnico">Técnico</option>
+        </select>
+      </div>
+    </div>
+    <p><button onclick="registrar()">Registrar usuario</button></p>
+    <div class="msg" id="mensaje"></div>
+  </section>
+
+  <section>
+    <h2>Lista de usuarios</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+cargarMenu('usuarios.html');
+
+async function cargar() {
+  const usuarios = await (await fetch(API + '/usuarios')).json();
+  const tbody = document.getElementById('tabla');
+  if (usuarios.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4">No hay usuarios.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = usuarios.map(u => `
+    <tr>
+      <td>${esc(u.nombre)}</td>
+      <td>${esc(u.correo)}</td>
+      <td>${esc(u.rol)}</td>
+      <td><button class="rojo" onclick="eliminar('${u._id}')">Eliminar</button></td>
+    </tr>`).join('');
+}
+
+async function registrar() {
+  const nombre = document.getElementById('nombre').value.trim();
+  const correo = document.getElementById('correo').value.trim();
+  const rol = document.getElementById('rol').value;
+  const msg = document.getElementById('mensaje');
+  if (!nombre || !correo) { msg.textContent = 'Escribe el nombre y el correo.'; return; }
+  const res = await fetch(API + '/usuarios', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre, correo, rol })
+  });
+  if (res.ok) {
+    document.getElementById('nombre').value = '';
+    document.getElementById('correo').value = '';
+    msg.textContent = 'Usuario registrado correctamente.';
+    cargar();
+  } else {
+    msg.textContent = 'No se pudo registrar el usuario.';
+  }
+}
+
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este usuario?')) return;
+  const res = await fetch(API + '/usuarios/' + id, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json();
+    alert(data.error);
+  }
+  cargar();
+}
+
+cargar();
+</script>
+</body>
+</html>

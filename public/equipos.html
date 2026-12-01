@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipos - Centro de cómputo</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="menu"></div>
+<main>
+  <section>
+    <h2>Registrar un equipo</h2>
+    <div class="fila">
+      <div>
+        <label for="nombre">Nombre</label>
+        <input id="nombre" placeholder="Ejemplo: PC-20">
+      </div>
+      <div>
+        <label for="tipo">Tipo</label>
+        <select id="tipo">
+          <option value="computadora">Computadora</option>
+          <option value="impresora">Impresora</option>
+          <option value="proyector">Proyector</option>
+        </select>
+      </div>
+      <div>
+        <label for="ubicacion">Ubicación</label>
+        <input id="ubicacion" placeholder="Ejemplo: Laboratorio 1">
+      </div>
+    </div>
+    <p><button onclick="registrar()">Registrar equipo</button></p>
+    <div class="msg" id="mensaje"></div>
+  </section>
+
+  <section>
+    <h2>Lista de equipos</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Tipo</th><th>Ubicación</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+cargarMenu('equipos.html');
+
+async function cargar() {
+  const equipos = await (await fetch(API + '/equipos')).json();
+  const tbody = document.getElementById('tabla');
+  if (equipos.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4">No hay equipos.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = equipos.map(e => `
+    <tr>
+      <td>${esc(e.nombre)}</td>
+      <td>${esc(e.tipo)}</td>
+      <td>${esc(e.ubicacion)}</td>
+      <td><button class="rojo" onclick="eliminar('${e._id}')">Eliminar</button></td>
+    </tr>`).join('');
+}
+
+async function registrar() {
+  const nombre = document.getElementById('nombre').value.trim();
+  const ubicacion = document.getElementById('ubicacion').value.trim();
+  const tipo = document.getElementById('tipo').value;
+  const msg = document.getElementById('mensaje');
+  if (!nombre || !ubicacion) { msg.textContent = 'Escribe el nombre y la ubicación.'; return; }
+  const res = await fetch(API + '/equipos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre, tipo, ubicacion, activo: true })
+  });
+  if (res.ok) {
+    document.getElementById('nombre').value = '';
+    document.getElementById('ubicacion').value = '';
+    msg.textContent = 'Equipo registrado correctamente.';
+    cargar();
+  } else {
+    msg.textContent = 'No se pudo registrar el equipo.';
+  }
+}
+
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este equipo?')) return;
+  const res = await fetch(API + '/equipos/' + id, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json();
+    alert(data.error);
+  }
+  cargar();
+}
+
+cargar();
+</script>
+</body>
+</html>

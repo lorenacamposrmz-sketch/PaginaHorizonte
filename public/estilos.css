@@ -1,0 +1,22 @@
+body { font-family: Arial, sans-serif; margin: 0; background: #f3f5f8; color: #222; }
+header { background: #1f3a5f; color: #fff; padding: 14px 24px; }
+header h1 { margin: 0 0 10px; font-size: 22px; }
+nav a { color: #cfd9e8; text-decoration: none; margin-right: 18px; padding-bottom: 4px; font-size: 15px; }
+nav a.activa { color: #fff; border-bottom: 3px solid #fff; }
+main { max-width: 1000px; margin: 20px auto; padding: 0 16px; }
+section { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+h2 { margin-top: 0; font-size: 18px; color: #1f3a5f; }
+label { display: block; margin: 8px 0 4px; font-size: 14px; }
+select, input, textarea { width: 100%; padding: 8px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+button { background: #1f3a5f; color: #fff; border: 0; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+button.rojo { background: #b3261e; }
+button:hover { opacity: .9; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { border-bottom: 1px solid #e2e2e2; padding: 8px; text-align: left; vertical-align: top; }
+th { background: #eef1f6; }
+.tarjetas { display: flex; gap: 12px; flex-wrap: wrap; }
+.tarjeta { flex: 1; min-width: 150px; background: #eef1f6; border-radius: 8px; padding: 12px; text-align: center; }
+.tarjeta b { display: block; font-size: 28px; }
+.msg { margin-top: 8px; font-size: 14px; }
+.fila { display: flex; gap: 12px; flex-wrap: wrap; }
+.fila > div { flex: 1; min-width: 180px; }

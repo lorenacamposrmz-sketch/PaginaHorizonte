@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportes - Centro de cómputo</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="menu"></div>
+<main>
+  <section>
+    <h2>Registrar una falla</h2>
+    <div class="fila">
+      <div>
+        <label for="equipo">Equipo</label>
+        <select id="equipo"></select>
+      </div>
+      <div>
+        <label for="usuario">Quién reporta</label>
+        <select id="usuario"></select>
+      </div>
+    </div>
+    <label for="descripcion">Descripción de la falla</label>
+    <textarea id="descripcion" rows="3" placeholder="Ejemplo: No enciende"></textarea>
+    <p><button onclick="registrar()">Registrar reporte</button></p>
+    <div class="msg" id="mensaje"></div>
+  </section>
+
+  <section>
+    <h2>Reportes</h2>
+    <label for="filtro">Filtrar por estado</label>
+    <select id="filtro" onchange="cargarReportes()" style="max-width:250px">
+      <option value="">Todos</option>
+      <option value="pendiente">Pendiente</option>
+      <option value="en reparacion">En reparación</option>
+      <option value="resuelto">Resuelto</option>
+    </select>
+    <br><br>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Equipo</th><th>Reportó</th><th>Falla</th><th>Fecha</th><th>Estado</th><th>Solución</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+cargarMenu('reportes.html');
+
+async function cargarCatalogos() {
+  const equipos = await (await fetch(API + '/equipos')).json();
+  const usuarios = await (await fetch(API + '/usuarios')).json();
+  document.getElementById('equipo').innerHTML =
+    equipos.map(e => `<option value="${e._id}">${esc(e.nombre)} (${esc(e.ubicacion)})</option>`).join('');
+  document.getElementById('usuario').innerHTML =
+    usuarios.map(u => `<option value="${u._id}">${esc(u.nombre)} - ${esc(u.rol)}</option>`).join('');
+}
+
+async function cargarReportes() {
+  const estado = document.getElementById('filtro').value;
+  const url = API + '/reportes' + (estado ? '?estado=' + encodeURIComponent(estado) : '');
+  const reportes = await (await fetch(url)).json();
+  const tbody = document.getElementById('tabla');
+  if (reportes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7">No hay reportes.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = reportes.map(r => `
+    <tr>
+      <td>${esc(r.equipo ? r.equipo.nombre : '(equipo eliminado)')}</td>
+      <td>${esc(r.reportadoPor ? r.reportadoPor.nombre : '(usuario eliminado)')}</td>
+      <td>${esc(r.descripcion)}</td>
+      <td>${new Date(r.fechaReporte).toLocaleDateString('es-MX')}</td>
+      <td>
+        <select id="est-${r._id}">
+          <option value="pendiente" ${r.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+          <option value="en reparacion" ${r.estado === 'en reparacion' ? 'selected' : ''}>En reparación</option>
+          <option value="resuelto" ${r.estado === 'resuelto' ? 'selected' : ''}>Resuelto</option>
+        </select>
+      </td>
+      <td><input id="sol-${r._id}" value="${esc(r.solucion || '')}" placeholder="Qué se hizo"></td>
+      <td>
+        <button onclick="actualizar('${r._id}')">Guardar</button>
+        <button class="rojo" onclick="eliminar('${r._id}')">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function registrar() {
+  const descripcion = document.getElementById('descripcion').value.trim();
+  const msg = document.getElementById('mensaje');
+  if (!descripcion) { msg.textContent = 'Escribe la descripción de la falla.'; return; }
+  const res = await fetch(API + '/reportes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      equipo: document.getElementById('equipo').value,
+      reportadoPor: document.getElementById('usuario').value,
+      descripcion
+    })
+  });
+  if (res.ok) {
+    document.getElementById('descripcion').value = '';
+    msg.textContent = 'Reporte registrado correctamente.';
+    cargarReportes();
+  } else {
+    msg.textContent = 'No se pudo registrar el reporte.';
+  }
+}
+
+async function actualizar(id) {
+  await fetch(API + '/reportes/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      estado: document.getElementById('est-' + id).value,
+      solucion: document.getElementById('sol-' + id).value
+    })
+  });
+  cargarReportes();
+}
+
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este reporte?')) return;
+  await fetch(API + '/reportes/' + id, { method: 'DELETE' });
+  cargarReportes();
+}
+
+cargarCatalogos();
+cargarReportes();
+</script>
+</body>
+</html>
